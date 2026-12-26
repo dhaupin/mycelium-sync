@@ -1,0 +1,52 @@
+---
+permalink: relay/
+layout: default
+title: Connect a forager
+description: Create a colony, join a device, claim shards, run a foray, and publish signed receipts.
+---
+
+# Connect a forager
+
+## Create the chain
+
+The pairing token carries a chain id and a write secret. The passphrase is
+separate and must not travel in the token.
+
+```bash
+python -c "from mycelium.gistory import new_chain_id, new_write_secret, pairing_token; print(pairing_token(new_chain_id(), new_write_secret()))"
+```
+
+Store the printed `GS1-...` token and the passphrase in a secret manager.
+The first handshake creates the chain; a later device cannot take it over
+with a different write secret.
+
+## Join and forage
+
+```bash
+export MYCELIUM_FORAGE_TOKEN='GS1-...'
+export MYCELIUM_FORAGE_PASSPHRASE='...'
+
+mycelium forage join --relay https://mycelium-sync.creadev.org
+mycelium forage claim plan.json --count 2 --expires-minutes 15
+mycelium forage run plan.json --out ./haul --shard <shard> --sign
+mycelium forage publish ./haul --require-signature
+mycelium forage status --relay https://mycelium-sync.creadev.org
+```
+
+`claim` orders free shards by this device's hash priority and skips a live
+lease. `run --shard` executes only the units this device claimed. `publish`
+merges the receipts into the colony and refuses an unsigned one.
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/sync/handshake` | create the chain and register a device |
+| POST | `/sync/push` | store one encrypted snapshot |
+| GET | `/sync/pull?chain=&since=&deviceId=` | read other devices' snapshots |
+| GET | `/sync/status?chain=&deviceId=` | head, version, roster |
+| GET | `/api/health` | liveness and enabled capabilities |
+
+The relay sends `Access-Control-Allow-Origin: *`; the browser client can call
+it from another origin. The write secret travels in the handshake and push
+body and in the `X-Gistry-Write-Secret` header for the roster.
