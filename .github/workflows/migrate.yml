@@ -88,12 +88,21 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
+          import re
 
           for key in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "D1_DATABASE_ID"):
               value = os.environ.get(key, "").strip()
               if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
                   value = value[1:-1]
               value = "".join(value.split())
+              if key == "CLOUDFLARE_ACCOUNT_ID":
+                  found = re.search(r"[0-9a-fA-F]{32}", value)
+                  if found:
+                      value = found.group(0).lower()
+              elif key == "D1_DATABASE_ID":
+                  found = re.search(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", value)
+                  if found:
+                      value = found.group(0).lower()
               with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
                   handle.write(f"{key}={value}\n")
           print("Cloudflare secret values normalized (whitespace and wrapping quotes removed).")
