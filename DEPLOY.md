@@ -77,6 +77,27 @@ match `starts_with(http.request.uri.path, "/sync/")` or
 10 seconds, block for 10 seconds. Raise to 100/10s for a large group behind one
 NAT.
 
+## Migrations from GitHub Actions
+
+`.github/workflows/migrate.yml` mirrors Gistory's lane:
+
+- **Actions -> Migrate D1 -> Run workflow** defaults to a dry run that reports
+  pending migrations without writing. Untick *dry run* to apply.
+- A push to `main` that touches `migrations/`, `schema.sql`, or the runner
+  applies automatically.
+
+Add these as **Environment secrets** under `production`
+(Settings -> Environments -> production -> Environment secrets):
+
+- `CLOUDFLARE_API_TOKEN` - Account > D1 Database > Edit, scoped to one account
+- `CLOUDFLARE_ACCOUNT_ID` - the account that owns the database
+- `CLOUDFLARE_D1_DATABASE_ID` - the D1 Database ID, not the database name
+
+The workflow recreates the gitignored `wrangler.deploy.toml` from those values,
+shows the migration status, applies pending files, re-runs the schema-parity
+check, and probes `/api/health`. The `verify` job runs the relay typecheck,
+functions bundle, and migration-history check on the same commit first.
+
 ## Maintenance
 
 The relay is append-only. Run the maintenance job periodically:

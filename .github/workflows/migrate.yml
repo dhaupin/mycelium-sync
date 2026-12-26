@@ -1,0 +1,151 @@
+# Apply D1 migrations to the live mycelium-sync database.
+#
+# Mirrors dhaupin/Gistory's Migrate D1 lane. Applying a migration by hand needs
+# `wrangler.deploy.toml` plus an authenticated Cloudflare session; this runs
+# the same `scripts/db-migrate.mjs --remote` the operator would run, and the
+# GitHub mobile app can trigger it.
+#
+# Two ways in:
+#   • workflow_dispatch — "Run workflow" defaults to a dry run.
+#   • push to main touching migrations/ — applies automatically.
+#
+# Required secrets. Prefer Environment secrets under `production`
+# (Settings -> Environments -> production -> Environment secrets):
+#   CLOUDFLARE_API_TOKEN      Account > D1 Database > Edit, scoped to one account
+#   CLOUDFLARE_ACCOUNT_ID     the account holding the D1 database
+#   CLOUDFLARE_D1_DATABASE_ID the id from `wrangler d1 create mycelium-sync`
+#
+# Nothing is committed: GitHub stores the secrets encrypted, and the database
+# id is written into the gitignored `wrangler.deploy.toml` at run time.
+
+name: Migrate D1
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report only - do not write to the database"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - 'migrations/**'
+      - 'schema.sql'
+      - 'scripts/db-migrate.mjs'
+      - 'wrangler.deploy.example.toml'
+      - '.github/workflows/migrate.yml'
+
+concurrency:
+  group: migrate-d1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Relay typecheck and functions bundle
+        run: npm run relay:check
+
+      - name: Migration history check
+        run: npm run relay:migrate:check
+
+  migrate:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Configure wrangler
+        run: |
+          set -eu
+          test -n "${CLOUDFLARE_API_TOKEN}" || { echo "::error::CLOUDFLARE_API_TOKEN is not set. Add it as an environment secret under 'production'."; exit 1; }
+          test -n "${CLOUDFLARE_ACCOUNT_ID}" || { echo "::error::CLOUDFLARE_ACCOUNT_ID is not set."; exit 1; }
+          test -n "${D1_DATABASE_ID}" || { echo "::error::CLOUDFLARE_D1_DATABASE_ID is not set."; exit 1; }
+
+          if ! printf '%s' "${D1_DATABASE_ID}" | grep -qiE '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+            echo "::error::CLOUDFLARE_D1_DATABASE_ID is not a D1 database id (expected a UUID)."
+            echo "::error::Use the Database ID from Cloudflare dashboard -> Workers & Pages -> D1; not the database name or binding name."
+            exit 1
+          fi
+
+          cp wrangler.deploy.example.toml wrangler.deploy.toml
+          sed -i.bak "s|^database_id = .*|database_id = \"${D1_DATABASE_ID}\"|" wrangler.deploy.toml
+          rm -f wrangler.deploy.toml.bak
+          echo "Wrangler configured (database id redacted)."
+
+      - name: Show current migration status
+        run: |
+          set +e
+          out="$(npm run relay:migrate:status 2>&1)"
+          code=$?
+          printf '%s\n' "$out"
+          if [ "$code" -ne 0 ]; then
+            case "$out" in
+              *7403*)
+                echo "::error::Cloudflare rejected the account (7403): check CLOUDFLARE_ACCOUNT_ID and the token's D1 scope."
+                ;;
+              *7400*)
+                echo "::error::Cloudflare rejected CLOUDFLARE_D1_DATABASE_ID (7400): use the D1 Database ID, in the same account."
+                ;;
+              *10000*|*"Authentication error"*)
+                echo "::error::Cloudflare rejected the API token; check it is current and permitted."
+                ;;
+            esac
+          fi
+          exit "$code"
+
+      - name: Dry run - no changes written
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          echo "::notice title=Dry run::Nothing was written. Re-run with dry_run disabled to apply. Pending migrations are listed above."
+
+      - name: Apply pending migrations
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+        run: npm run relay:migrate:remote
+
+      - name: Confirm schema.sql still matches the migration history
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+        run: npm run relay:migrate:check
+
+      - name: Probe the relay health
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+        run: |
+          set -eu
+          for i in $(seq 1 12); do
+            code="$(curl -sS -m 10 -o /tmp/health.json -w '%{http_code}' https://mycelium-sync.creadev.org/api/health || true)"
+            echo "health attempt ${i}: ${code}"
+            if [ "${code}" = "200" ]; then cat /tmp/health.json; exit 0; fi
+            sleep 5
+          done
+          echo "::error::Health did not return 200 after the migration."
+          cat /tmp/health.json 2>/dev/null || true
+          exit 1
