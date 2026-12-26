@@ -126,10 +126,6 @@ jobs:
                   raise SystemExit(f"::error::Cloudflare API GET {path} was not successful: {payload.get('errors')}")
               return payload["result"]
 
-          accounts = get("/accounts?per_page=50")
-          if account not in {item.get("id") for item in accounts}:
-              raise SystemExit("::error::CLOUDFLARE_ACCOUNT_ID is not visible to this token. Copy the account id from the dashboard URL or `wrangler whoami`.")
-
           databases = get(f"/accounts/{account}/d1/database?per_page=100")
           by_id = {item.get("uuid"): item for item in databases}
           if database not in by_id:
