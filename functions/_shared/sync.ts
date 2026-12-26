@@ -28,6 +28,14 @@ export interface D1Database {
   ): Promise<Array<{ success?: boolean; changes?: number; meta?: { changes?: number }; results?: T[] }>>
 }
 
+export type D1BindingEnv = { GISTRY_DB?: D1Database; MYCELIUM_SYNC?: D1Database; MYCELIUM_SYNC_DB?: D1Database }
+
+/** The Pages binding is GISTRY_DB upstream; this deployment also accepts MYCELIUM_SYNC. */
+export function databaseFromEnv(env: unknown): D1Database | null {
+  const e = (env || {}) as D1BindingEnv
+  return e.GISTRY_DB ?? e.MYCELIUM_SYNC ?? e.MYCELIUM_SYNC_DB ?? null
+}
+
 /** D1 reports affected rows under `meta.changes`; older fakes use top level. */
 export function affectedRows(
   result: { changes?: number; meta?: { changes?: number } } | null | undefined,

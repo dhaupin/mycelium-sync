@@ -34,7 +34,7 @@
 // exact rules without needing a running database to fail first.
 
 import type { D1Database } from './sync'
-import { CORS_HEADERS, MAX_BODY_BYTES, errorResponse } from './sync'
+import { CORS_HEADERS, MAX_BODY_BYTES, databaseFromEnv, errorResponse } from './sync'
 
 // --- Policies ---------------------------------------------------------------
 //
@@ -971,7 +971,7 @@ export function withBreaker(
       return errorResponse('Request body is too large', 413)
     }
 
-    const db = (context.env as { GISTRY_DB?: D1Database } | undefined)?.GISTRY_DB ?? null
+    const db = databaseFromEnv(context.env)
     if (!db) {
       // Missing binding is a configuration error, not an outage: it will not
       // fix itself, so charging it against the breaker would only ever delay

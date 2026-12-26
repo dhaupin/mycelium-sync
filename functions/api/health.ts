@@ -3,24 +3,23 @@
 // One schema check against D1. It never reads a chain id, device row, or
 // payload, and it names only configuration presence.
 
-import { json, preflight, type D1Database } from '../_shared/sync'
+import { databaseFromEnv, json, preflight } from '../_shared/sync'
 
-type Env = { GISTRY_DB?: D1Database }
 type Check = { id: string; label: string; ok: boolean; detail: string }
 
 export const onRequestOptions = async () => preflight()
 
 export const onRequestGet = async (context: { env?: unknown }): Promise<Response> => {
-  const env = (context.env || {}) as Env
+  const db = databaseFromEnv(context.env)
   const checks: Check[] = [
     { id: 'relay', label: 'Relay route', ok: true, detail: 'Answered this request' },
   ]
 
   let d1Ok = false
-  let d1Detail = 'GISTRY_DB binding is not configured'
-  if (env.GISTRY_DB) {
+  let d1Detail = 'D1 binding is not configured (GISTRY_DB or MYCELIUM_SYNC)'
+  if (db) {
     try {
-      const schema = await env.GISTRY_DB.prepare(
+      const schema = await db.prepare(
         "SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'chains'",
       ).first()
       d1Ok = Boolean(schema)

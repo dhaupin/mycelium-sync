@@ -48,7 +48,7 @@ a different root, keep `functions/` at that root and build `web/dist` there.
 
 Settings -> Bindings -> Add -> D1 database:
 
-- Variable name: `GISTRY_DB`
+- Variable name: `GISTRY_DB` (the functions also accept `MYCELIUM_SYNC` or `MYCELIUM_SYNC_DB`; use one and keep it consistent)
 - Database: the one from step 1
 
 Add the binding to production and preview, then redeploy. No real database id
@@ -65,7 +65,7 @@ curl -fsS https://mycelium-sync.creadev.org/api/health | jq .
 ```
 
 Expect `ok: true`, `service: "mycelium-sync-relay"`, and `capabilities.sync:
-true`. A missing or broken `GISTRY_DB` answers 503 and names the failing check.
+true`. A missing or broken `GISTRY_DB` / `MYCELIUM_SYNC` answers 503 and names the failing check.
 
 ## 7. Edge rate limit
 
