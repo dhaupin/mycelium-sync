@@ -39,10 +39,12 @@ in-memory database and checks `schema.sql` against the migration history.
 - Framework preset: none.
 - Build command: `npm run build`
 - Build output directory: `web/dist`
-- Root directory: `/`
+- Root directory: `/` or `web`
 
-Pages detects `functions/` at the repository root. If the dashboard insists on
-a different root, keep `functions/` at that root and build `web/dist` there.
+With root `/`, Pages uses the canonical `functions/` and output `web/dist`.
+With root `web`, the web prebuild copies `functions/` to `web/functions/` and
+the output is `dist`; either setting deploys the same relay. Pick one and keep
+the build command/output pair consistent.
 
 ## 4. Bind D1
 
