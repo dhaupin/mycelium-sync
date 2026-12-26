@@ -1,0 +1,180 @@
+# Daily D1 maintenance for the mycelium-sync relay.
+#
+# Mirrors dhaupin/Gistory's Maintain D1 lane. The relay is append-only by
+# design, so a periodic job is the only thing that bounds rate_limits, blobs,
+# dead devices, and live-test-* debris. It never deletes a real chain.
+#
+# The scheduled run applies; a manual dispatch defaults to a dry run. Every
+# statement is idempotent and `db-maintain.mjs --check` proves the SQL against
+# an in-memory database before the production job runs.
+
+name: Maintain D1
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report only - do not write to the database"
+        type: boolean
+        default: true
+      keep_blobs:
+        description: "Snapshots to keep per chain (default 5)"
+        type: string
+        default: "5"
+      stale_days:
+        description: "Device last_seen age to drop, in days (default 90)"
+        type: string
+        default: "90"
+      census:
+        description: "Read-only byte map (skips all writes)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 3 * * *"
+
+concurrency:
+  group: maintain-d1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Relay typecheck and functions bundle
+        run: npm run relay:check
+
+      - name: Migration history check
+        run: npm run relay:migrate:check
+
+      - name: Maintenance SQL check
+        run: npm run relay:maintain:check
+
+  maintenance:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+      KEEP_BLOBS: ${{ inputs.keep_blobs || '5' }}
+      STALE_DAYS: ${{ inputs.stale_days || '90' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Normalize Cloudflare secrets
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+
+          for key in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "D1_DATABASE_ID"):
+              value = os.environ.get(key, "").strip()
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                  value = value[1:-1]
+              value = "".join(value.split())
+              if key == "CLOUDFLARE_ACCOUNT_ID":
+                  found = re.search(r"[0-9a-fA-F]{32}", value)
+                  if found:
+                      value = found.group(0).lower()
+              elif key == "D1_DATABASE_ID":
+                  found = re.search(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", value)
+                  if found:
+                      value = found.group(0).lower()
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
+                  handle.write(f"{key}={value}\n")
+          print("Cloudflare secret values normalized.")
+          PY
+
+      - name: Verify Cloudflare account and D1 access
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.request
+
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          database = os.environ["D1_DATABASE_ID"]
+
+          if not re.fullmatch(r"[0-9a-f]{32}", account):
+              raise SystemExit(f"::error::CLOUDFLARE_ACCOUNT_ID is not a 32-character hex account id (got {len(account)} characters).")
+
+          def get(path):
+              request = urllib.request.Request(
+                  "https://api.cloudflare.com/client/v4" + path,
+                  headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      payload = json.load(response)
+              except urllib.error.HTTPError as error:
+                  print(error.read().decode(errors="replace"))
+                  raise SystemExit(f"::error::Cloudflare API GET {path} failed with HTTP {error.code}")
+              if not payload.get("success"):
+                  raise SystemExit(f"::error::Cloudflare API GET {path} was not successful: {payload.get('errors')}")
+              return payload["result"]
+
+          databases = get(f"/accounts/{account}/d1/database?per_page=100")
+          by_id = {item.get("uuid"): item for item in databases}
+          if database not in by_id:
+              visible = ", ".join(f"{item.get('name')} ({item.get('uuid')})" for item in databases) or "none"
+              raise SystemExit(f"::error::CLOUDFLARE_D1_DATABASE_ID is not a D1 database in this account. Visible: {visible}")
+          print(f"Cloudflare account and D1 database verified: {by_id[database].get('name')}.")
+          PY
+
+      - name: Configure wrangler
+        run: |
+          set -eu
+          test -n "${CLOUDFLARE_API_TOKEN}" || { echo "::error::CLOUDFLARE_API_TOKEN is not set."; exit 1; }
+          test -n "${CLOUDFLARE_ACCOUNT_ID}" || { echo "::error::CLOUDFLARE_ACCOUNT_ID is not set."; exit 1; }
+          test -n "${D1_DATABASE_ID}" || { echo "::error::CLOUDFLARE_D1_DATABASE_ID is not set."; exit 1; }
+          if ! printf '%s' "${D1_DATABASE_ID}" | grep -qiE '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+            echo "::error::CLOUDFLARE_D1_DATABASE_ID is not a D1 database id (expected a UUID)."
+            exit 1
+          fi
+          cp wrangler.deploy.example.toml wrangler.deploy.toml
+          sed -i.bak "s|^database_id = .*|database_id = \"${D1_DATABASE_ID}\"|" wrangler.deploy.toml
+          rm -f wrangler.deploy.toml.bak
+          echo "Wrangler configured (database id redacted)."
+
+      - name: Storage census (read-only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.census }}
+        run: npm run relay:maintain:remote -- --census
+
+      - name: Report what would be pruned
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && !inputs.census }}
+        run: |
+          echo "::group::Dry run - no changes written"
+          npm run relay:maintain:remote -- --status
+          echo "::endgroup::"
+          echo "::notice title=Dry run::Nothing was written. Dispatch with dry_run=false to apply."
+
+      - name: Apply maintenance
+        if: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) && !inputs.census }}
+        run: npm run relay:maintain:remote -- --keep "${KEEP_BLOBS}" --days "${STALE_DAYS}"

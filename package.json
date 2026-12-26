@@ -28,7 +28,8 @@
     "relay:migrate:check": "node scripts/db-migrate.mjs --check",
     "relay:maintain:local": "node scripts/db-maintain.mjs --local",
     "relay:maintain:remote": "node scripts/db-maintain.mjs --remote",
-    "prebuild": "npm ci --prefix web --include=dev --no-audit --no-fund"
+    "prebuild": "npm ci --prefix web --include=dev --no-audit --no-fund",
+    "relay:maintain:check": "node scripts/db-maintain.mjs --check"
   },
   "engines": {
     "node": ">=20.19"

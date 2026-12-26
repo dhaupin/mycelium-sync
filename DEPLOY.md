@@ -98,6 +98,21 @@ shows the migration status, applies pending files, re-runs the schema-parity
 check, and probes `/api/health`. The `verify` job runs the relay typecheck,
 functions bundle, and migration-history check on the same commit first.
 
+## Maintenance from GitHub Actions
+
+`.github/workflows/maintenance.yml` mirrors Gistory's lane:
+
+- Daily at **03:17 UTC**, and manually from **Actions -> Maintain D1**.
+- Manual dispatch defaults to a dry run; `census` is a read-only byte map.
+- It prunes expired rate-limit buckets, keeps the newest 5 blobs per chain,
+  removes `live-test-*` debris after the grace window, drops devices unseen for
+  90 days, and drops stale push subscriptions. It never deletes a real chain.
+- `verify` re-runs the relay checks, migration history check, and the
+  maintenance SQL self-check before the production job can run.
+
+It uses the same `production` environment and the same three Cloudflare secrets
+as the migration lane.
+
 ## Maintenance
 
 The relay is append-only. Run the maintenance job periodically:
