@@ -104,12 +104,16 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import re
           import urllib.error
           import urllib.request
 
           token = os.environ["CLOUDFLARE_API_TOKEN"]
           account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
           database = os.environ["D1_DATABASE_ID"]
+
+          if not re.fullmatch(r"[0-9a-f]{32}", account):
+              raise SystemExit(f"::error::CLOUDFLARE_ACCOUNT_ID is not a 32-character hex account id (got {len(account)} characters).")
 
           def get(path):
               request = urllib.request.Request(
