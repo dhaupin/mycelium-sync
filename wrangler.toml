@@ -1,0 +1,11 @@
+# Local development only. Production bindings live in the Pages dashboard.
+# This file deliberately omits pages_build_output_dir so the dashboard stays
+# the source of truth for preview and production.
+
+name = "mycelium-sync"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "GISTRY_DB"
+database_name = "mycelium-sync"
+database_id = "local-dev-placeholder"

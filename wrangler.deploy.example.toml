@@ -1,0 +1,10 @@
+# Copy to wrangler.deploy.toml (ignored by git) and paste the real id.
+# Used only by the remote migration and maintenance scripts.
+
+name = "mycelium-sync"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "GISTRY_DB"
+database_name = "mycelium-sync"
+database_id = "PASTE_D1_DATABASE_ID"

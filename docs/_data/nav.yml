@@ -1,0 +1,12 @@
+# mycelium-sync docs nav. URLs are baseurl-relative.
+- title: Overview
+  items:
+  - title: Overview
+    url: /
+
+- title: Operator
+  items:
+  - title: Connect a forager
+    url: /relay/
+  - title: What the relay sees
+    url: /security/

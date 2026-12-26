@@ -1,0 +1,42 @@
+{
+  "name": "mycelium-sync",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "mycelium-sync - a self-hosted Gistory relay for Mycelium colonies, built on coreforge",
+  "scripts": {
+    "test": "npm run check",
+    "check": "coreforge check && npm run relay:check",
+    "sync": "coreforge sync",
+    "sync:check": "coreforge sync --check",
+    "build": "coreforge build",
+    "build:web": "npm run build --prefix web",
+    "build:verify": "coreforge build --verify",
+    "docs": "cd docs && bundle exec jekyll build",
+    "lint:packs": "coreforge lint-packs",
+    "update": "coreforge update",
+    "update:check": "coreforge update --check",
+    "prepublishOnly": "npm test && npm run sync:check",
+    "doctor": "coreforge doctor",
+    "relay:check": "npm run relay:typecheck && npm run relay:functions",
+    "relay:typecheck": "tsc -p tsconfig.json",
+    "relay:functions": "wrangler pages functions build --outdir .wrangler/functions",
+    "relay:dev": "wrangler pages dev web/dist",
+    "relay:migrate:local": "node scripts/db-migrate.mjs --local",
+    "relay:migrate:remote": "node scripts/db-migrate.mjs --remote",
+    "relay:migrate:status": "node scripts/db-migrate.mjs --remote --status",
+    "relay:migrate:check": "node scripts/db-migrate.mjs --check",
+    "relay:maintain:local": "node scripts/db-maintain.mjs --local",
+    "relay:maintain:remote": "node scripts/db-maintain.mjs --remote"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "coreforge": "1.10.4",
+    "packstruct": "1.1.5",
+    "poststruct": "1.6.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.177.0"
+  }
+}
