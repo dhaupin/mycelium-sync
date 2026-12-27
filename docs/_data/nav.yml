@@ -10,3 +10,18 @@
     url: /relay/
   - title: What the relay sees
     url: /security/
+
+- title: Reference
+  items:
+  - title: The coreforge CLI
+    url: /shell-cli/
+  - title: Theme primitives
+    url: /theme/
+  - title: App integrations
+    url: /apps/
+  - title: Connectors
+    url: /connectors/
+  - title: Packages
+    url: /packages/
+  - title: Release lanes
+    url: /release-lanes/
