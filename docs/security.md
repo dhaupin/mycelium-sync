@@ -34,6 +34,14 @@ Each receipt is signed over its content hash. `forage publish
 --require-signature` refuses an unsigned haul. Claims are leases: a live claim
 is skipped, and an expired claim can be taken.
 
+## Symbiont chains
+
+Use a separate compute chain for `mycelium forage symbiont`, with its own
+token, passphrase, device identity, and signing key. The relay cannot enforce
+that separation; it is a client-side least-privilege rule. The relay stores
+the same opaque snapshots for a compute chain that it stores for any other
+chain, and it neither verifies a receipt nor schedules work.
+
 ## Retention
 
 The relay does not delete a real chain. Maintenance prunes old snapshots per

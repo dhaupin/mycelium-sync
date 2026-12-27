@@ -5,6 +5,7 @@ colonies. Foragers share encrypted receipts, claims, and colony state through
 one small endpoint; the relay stores ciphertext and never sees a passphrase.
 
 - Relay: <https://mycelium-sync.creadev.org>
+- Symbiont guide: <https://docs.creadev.org/mycelium-sync/symbiont/>
 - Site shell: [coreforge](https://coreforge.creadev.org)
 - Upstream relay: Gistory `v1.2.0` (`27125938`), sync routes only
 
@@ -25,8 +26,11 @@ mycelium forage publish ./haul --require-signature
 mycelium forage status --relay https://mycelium-sync.creadev.org
 ```
 
-The token and passphrase belong in a secret manager, never in a file. See the
-[relay docs](https://docs.creadev.org/mycelium-sync/) and `DEPLOY.md`.
+The token and passphrase belong in a secret manager, never in a file. For
+opt-in idle-cycle foraging, use a separate compute chain with
+`MYCELIUM_SYMBIONT_TOKEN` and `MYCELIUM_SYMBIONT_PASSPHRASE`; the relay stays
+blind and does not schedule work. See the
+[symbiont guide](https://docs.creadev.org/mycelium-sync/symbiont/) and `DEPLOY.md`.
 
 ## Run locally
 
