@@ -29,5 +29,7 @@ write secret, rate limits requests, and keeps the chain's device roster.
 ## Read next
 
 - [Connect a forager]({{ '/relay/' | relative_url }}) for the commands.
+- [Run a symbiont compute chain]({{ '/symbiont/' | relative_url }}) for opt-in
+  idle-cycle foraging on a separate chain.
 - [What the relay sees]({{ '/security/' | relative_url }}) for the trust surface.
 - The repository's `DEPLOY.md` for the Cloudflare runbook.

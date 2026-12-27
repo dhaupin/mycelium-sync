@@ -37,6 +37,13 @@ mycelium forage status --relay https://mycelium-sync.creadev.org
 lease. `run --shard` executes only the units this device claimed. `publish`
 merges the receipts into the colony and refuses an unsigned one.
 
+## Opt-in compute
+
+`mycelium forage symbiont` uses a separate compute chain by default. Keep its
+`MYCELIUM_SYMBIONT_TOKEN` and `MYCELIUM_SYMBIONT_PASSPHRASE` distinct from the
+primary colony's credentials, and see
+[Run a symbiont compute chain]({{ '/symbiont/' | relative_url }}).
+
 ## Endpoints
 
 | Method | Path | Purpose |
