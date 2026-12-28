@@ -69,6 +69,17 @@ curl -fsS https://mycelium-sync.creadev.org/api/health | jq .
 Expect `ok: true`, `service: "mycelium-sync-relay"`, and `capabilities.sync:
 true`. A missing or broken `GISTRY_DB` / `MYCELIUM_SYNC` answers 503 and names the failing check.
 
+Then run the two-device wire test against the live relay:
+
+```bash
+npm run sync:live
+```
+
+It exits 0 on `42 checks passed, 0 failed`: two simulated devices handshake,
+push, pull, and decrypt snapshots on a throwaway `live-test-*` chain, and the
+roster and write-auth guards hold. The token, passphrase, and write secret are
+generated in memory and never printed.
+
 ## 7. Edge rate limit
 
 Create one rate-limit rule on the zone for `mycelium-sync.creadev.org`:
