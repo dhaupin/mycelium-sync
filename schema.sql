@@ -51,10 +51,14 @@ CREATE INDEX IF NOT EXISTS idx_blobs_chain_seq ON blobs (chain_id, seq);
 CREATE INDEX IF NOT EXISTS idx_chains_push_hash ON chains (push_hash);
 
 -- Throttle bookkeeping for the guards (migrations/0003_guards.sql).
+-- `reset_at` is added by 0014_rate_limit_d1.sql for the @creadev.org/security
+-- D1 rate-limit store used by the per-route limits; vendored guard rows leave
+-- it at the default 0 and are pruned by window_start, as before.
 CREATE TABLE IF NOT EXISTS rate_limits (
   key          TEXT PRIMARY KEY,
   window_start INTEGER NOT NULL,
-  count        INTEGER NOT NULL
+  count        INTEGER NOT NULL,
+  reset_at     INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits (window_start);
