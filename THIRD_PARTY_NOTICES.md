@@ -39,9 +39,9 @@ SOFTWARE.
 
 `functions/_relay/route-limit.ts` counts the per-route limits with
 [@creadev.org/security](https://github.com/dhaupin/appstruct/tree/main/lib/security)
-`0.5.1` (`rate-limit` and `rate-limit-d1`), pinned in
-`functions/_relay/package.json` and bundled into the Pages worker. It brings
-`@creadev.org/db` `0.4.0` as a dependency (type-only in the bundled code).
+`0.5.1` (`rate-limit` and `rate-limit-d1`), pinned in the root
+`package.json` and in `web/package.json`, and bundled into the Pages worker. It
+brings `@creadev.org/db` `0.4.0` as a dependency (type-only in the bundled code).
 
 MIT License
 
@@ -67,5 +67,5 @@ SOFTWARE.
 
 ## coreforge
 
-The site shell is [coreforge](https://github.com/dhaupin/coreforge) 1.10.4,
+The site shell is [coreforge](https://github.com/dhaupin/coreforge) 1.11.0,
 MIT, copyright Creadev.org.

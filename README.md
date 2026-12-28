@@ -65,7 +65,7 @@ Expect `25 checks passed, 0 failed` and exit 0. Maintenance removes
 ## Layout
 
 ```text
-functions/          the sync relay, copied from Gistory v1.2.0; _middleware.ts and _relay/ (with its edge package.json) are local additions
+functions/          the sync relay, copied from Gistory v1.2.0; _middleware.ts and _relay/route-limit.ts are local additions
 migrations/         D1 schema, copied with the relay; 0014_rate_limit_d1.sql is local
 scripts/            db-migrate.mjs, db-maintain.mjs, check-route-limits.mjs (zero-dependency)
 web/                coreforge landing (prestruct)
@@ -76,7 +76,7 @@ wrangler.toml       local D1 binding only; production lives in Pages
 
 The relay is vendored, not rewritten. `THIRD_PARTY_NOTICES.md` records the
 Gistory commit, the local additions, and the licenses. The site is coreforge
-1.10.4.
+1.11.0.
 
 ## Deploy
 

@@ -205,19 +205,20 @@ The local project serves at `http://localhost:8788`; the D1 state lives under
 ## Pins
 
 - Gistory relay: `v1.2.0`, commit `27125938`
-- coreforge: `1.10.4`
+- coreforge: `1.11.0`
 - wrangler: `4.177.0`
 - TypeScript: `7.1.2`
-- @creadev.org/security: `0.5.1` (edge dependency in `functions/_relay/package.json`;
-  brings @creadev.org/db `0.4.0`, type-only in the bundled code)
+- @creadev.org/security: `0.5.1` (a root dependency, also declared in
+  `web/package.json` for the cached Pages install; brings @creadev.org/db
+  `0.4.0`, type-only in the bundled code)
 
 `functions/sync/{handshake,pull,push,status}.ts` and the three `_shared`
 modules are copied from that commit. `functions/api/health.ts` is a local
 fork: it reports `service: "mycelium-sync-relay"` and no secrets capability.
 
 Local additions, not from Gistory: `functions/_middleware.ts`,
-`functions/_relay/` (`route-limit.ts` and its edge `package.json`/lockfile),
-`migrations/0014_rate_limit_d1.sql`, `scripts/check-route-limits.mjs`, the
-`rate_limits.reset_at` column in `schema.sql`, and the root `postinstall` /
-`prebuild` steps that install the edge dependency. All additive; the vendored
+`functions/_relay/route-limit.ts`, `migrations/0014_rate_limit_d1.sql`,
+`scripts/check-route-limits.mjs`, the `rate_limits.reset_at` column in
+`schema.sql`, and the root `@creadev.org/security` dependency (also in
+`web/package.json`) that the Pages build bundles. All additive; the vendored
 handlers are unchanged.
