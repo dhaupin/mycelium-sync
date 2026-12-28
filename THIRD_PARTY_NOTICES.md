@@ -7,6 +7,19 @@ The files under `functions/sync/`, `functions/_shared/`, `functions/api/health.t
 from [dhaupin/Gistory](https://github.com/dhaupin/Gistory) at tag `v1.2.0`,
 commit `27125938`.
 
+Two vendored `_shared` modules carry a local edit, both for the D1 binding name:
+
+- `functions/_shared/sync.ts` (modified) adds `D1BindingEnv` and
+  `databaseFromEnv()`, which accept the upstream `GISTRY_DB` binding or this
+  deployment's `MYCELIUM_SYNC` / `MYCELIUM_SYNC_DB`.
+- `functions/_shared/guards.ts` (modified) calls `databaseFromEnv(context.env)`
+  where upstream reads `GISTRY_DB` directly.
+
+A re-vendor must keep the alias or the guard loses its database binding.
+`migrations/0015_payment_ledger_append_only.sql` is Gistory's
+`0014_payment_ledger_append_only.sql` under a local number: `0014` here is the
+per-route rate limits, which production already applied. The DDL is verbatim.
+
 mycelium-sync additions that are not from Gistory: `functions/_middleware.ts`,
 `functions/_relay/` (`route-limit.ts`),
 `migrations/0014_rate_limit_d1.sql`, `scripts/check-route-limits.mjs`, and the
@@ -67,5 +80,5 @@ SOFTWARE.
 
 ## coreforge
 
-The site shell is [coreforge](https://github.com/dhaupin/coreforge) 1.11.0,
+The site shell is [coreforge](https://github.com/dhaupin/coreforge) 1.11.3,
 MIT, copyright Creadev.org.

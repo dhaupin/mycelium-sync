@@ -36,3 +36,26 @@ The rolling work log for mycelium-sync. Every session appends a dated entry.
 - Added `scripts/check-route-limits.mjs` (`relay:limits:check`, wired into `relay:check`): drives the built worker against real SQLite.
 - Recorded the vendored vs added files in `THIRD_PARTY_NOTICES.md`, `DEPLOY.md`, and README; updated the relay/security docs and the landing Security page.
 - Next: apply migration 0014 to production D1, then set the broad zone rule across `/sync/` and `/api/`.
+
+## 2026-12-28 - the audit issues closed
+
+- Adopted coreforge `1.11.3` (`coreforge update` rewrote `docs/apps.md` and
+  `packs/README.md`: the app page now keeps the tool's namespace,
+  `coreforge app add`, instead of the adopter's name) and synced every recorded
+  pin - `README.md`, `THIRD_PARTY_NOTICES.md`, `DEPLOY.md`, the stamp.
+- Moved the Node floor to `22.13`, not `22.5`: `node:sqlite` throws
+  `ERR_UNKNOWN_BUILTIN_MODULE` on 22.5.0 and is unflagged from 22.13.0, checked
+  against both binaries. `openSqlite` now says that instead of surfacing
+  `Received protocol 'bun:'`.
+- Restored the ledger's append-only triggers from Gistory `27125938` as
+  `migrations/0015_payment_ledger_append_only.sql` (`0014` was already spent on
+  the rate limits) and in `schema.sql`. `relay:migrate:check` now compares
+  triggers as well as tables and indexes, and fails on exactly the drift the
+  audit found.
+- Recorded the two vendored `_shared` edits (`databaseFromEnv` /
+  `D1BindingEnv`, the `MYCELIUM_SYNC` binding alias) in
+  `THIRD_PARTY_NOTICES.md` and `DEPLOY.md`.
+- Verified: `npm run check`, `relay:migrate:check` (17 migrations),
+  `coreforge build`, `coreforge doctor` (0 fails).
+- Next: 0015 applies to production D1 through `migrate.yml` when this lands on
+  `main`.
