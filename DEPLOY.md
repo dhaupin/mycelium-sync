@@ -3,11 +3,16 @@
 This is the Cloudflare Pages runbook for the relay. The site and the API ship
 as one project: Pages serves `web/dist` and `functions/` together.
 
+The steps below use the hosted deployment's names as examples. They work for
+your own account, database, and domain; substitute your values. For the short
+self-hosting path and the trust boundary, see
+[docs/self-host.md](docs/self-host.md).
+
 ## Prerequisites
 
-- Node 20.19 or newer
+- Node.js 22.5 or newer (`package.json` engines)
 - A Cloudflare account with Pages and D1
-- The repository connected to a Pages project
+- The repository, or your fork, connected to a Pages project
 
 ## 1. Create the database
 
@@ -35,7 +40,7 @@ in-memory database and checks `schema.sql` against the migration history.
 
 ## 3. Create the Pages project
 
-- Connect this repository.
+- Connect this repository or your fork.
 - Framework preset: none.
 - Build command: `npm run build`
 - Build output directory: `web/dist`
@@ -58,12 +63,13 @@ belongs in this repository.
 
 ## 5. Custom domain
 
-Settings -> Custom domains -> `mycelium-sync.creadev.org`. TLS is automatic.
+Settings -> Custom domains -> `<your-domain>`, or use the `*.pages.dev`
+address. TLS is automatic.
 
 ## 6. Verify
 
 ```bash
-curl -fsS https://mycelium-sync.creadev.org/api/health | jq .
+curl -fsS https://<your-domain>/api/health | jq .
 ```
 
 Expect `ok: true`, `service: "mycelium-sync-relay"`, and `capabilities.sync:
@@ -72,7 +78,7 @@ true`. A missing or broken `GISTRY_DB` / `MYCELIUM_SYNC` answers 503 and names t
 Then run the two-device wire test against the live relay:
 
 ```bash
-npm run sync:live
+node scripts/live-sync.mjs https://<your-domain>
 ```
 
 It exits 0 on `25 checks passed, 0 failed`: two simulated devices handshake,
@@ -86,7 +92,7 @@ The relay uses two layers. The edge rule is the coarse outer fence; the
 in-relay limits are per route.
 
 **Edge (one zone rule).** The free Cloudflare plan allows one zone rate-limit
-rule. Make it broad across the relay's paths on `creadev.org`: match
+rule. Make it broad across the relay's paths on your zone: match
 `starts_with(http.request.uri.path, "/sync/")` or
 `starts_with(http.request.uri.path, "/api/")`, characteristics IP, 50 requests
 per 10 seconds, block for 10 seconds. Raise it for a large group behind one
@@ -205,19 +211,20 @@ The local project serves at `http://localhost:8788`; the D1 state lives under
 ## Pins
 
 - Gistory relay: `v1.2.0`, commit `27125938`
-- coreforge: `1.10.4`
+- coreforge: `1.11.0`
 - wrangler: `4.177.0`
 - TypeScript: `7.1.2`
-- @creadev.org/security: `0.5.1` (edge dependency in `functions/_relay/package.json`;
-  brings @creadev.org/db `0.4.0`, type-only in the bundled code)
+- @creadev.org/security: `0.5.1` (a root dependency, also declared in
+  `web/package.json` for the cached Pages install; brings @creadev.org/db
+  `0.4.0`, type-only in the bundled code)
 
 `functions/sync/{handshake,pull,push,status}.ts` and the three `_shared`
 modules are copied from that commit. `functions/api/health.ts` is a local
 fork: it reports `service: "mycelium-sync-relay"` and no secrets capability.
 
 Local additions, not from Gistory: `functions/_middleware.ts`,
-`functions/_relay/` (`route-limit.ts` and its edge `package.json`/lockfile),
-`migrations/0014_rate_limit_d1.sql`, `scripts/check-route-limits.mjs`, the
-`rate_limits.reset_at` column in `schema.sql`, and the root `postinstall` /
-`prebuild` steps that install the edge dependency. All additive; the vendored
+`functions/_relay/route-limit.ts`, `migrations/0014_rate_limit_d1.sql`,
+`scripts/check-route-limits.mjs`, the `rate_limits.reset_at` column in
+`schema.sql`, and the root `@creadev.org/security` dependency (also in
+`web/package.json`) that the Pages build bundles. All additive; the vendored
 handlers are unchanged.

@@ -33,6 +33,10 @@ mycelium forage publish ./haul --require-signature
 mycelium forage status --relay https://mycelium-sync.creadev.org
 ```
 
+These examples use the hosted relay. For your own deployment, pass
+`--relay https://<your-domain>` or set `MYCELIUM_FORAGE_RELAY`; see
+[Run your own relay]({{ '/self-host/' | relative_url }}).
+
 `claim` orders free shards by this device's hash priority and skips a live
 lease. `run --shard` executes only the units this device claimed. `publish`
 merges the receipts into the colony and refuses an unsigned one.

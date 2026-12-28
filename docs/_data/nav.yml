@@ -8,6 +8,8 @@
   items:
   - title: Connect a forager
     url: /relay/
+  - title: Run your own relay
+    url: /self-host/
   - title: Run a symbiont compute chain
     url: /symbiont/
   - title: What the relay sees
