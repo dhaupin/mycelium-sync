@@ -11,6 +11,7 @@
     "prebuild": "node ../scripts/copy-functions.mjs"
   },
   "dependencies": {
+    "@creadev.org/security": "0.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

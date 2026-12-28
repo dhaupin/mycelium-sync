@@ -8,7 +8,7 @@ from [dhaupin/Gistory](https://github.com/dhaupin/Gistory) at tag `v1.2.0`,
 commit `27125938`.
 
 mycelium-sync additions that are not from Gistory: `functions/_middleware.ts`,
-`functions/_relay/` (`route-limit.ts` and its edge `package.json`/lockfile),
+`functions/_relay/` (`route-limit.ts`),
 `migrations/0014_rate_limit_d1.sql`, `scripts/check-route-limits.mjs`, and the
 `rate_limits.reset_at` column in `schema.sql` (additive; the vendored handlers
 and columns are unchanged).

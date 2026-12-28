@@ -29,13 +29,15 @@
     "relay:migrate:check": "node scripts/db-migrate.mjs --check",
     "relay:maintain:local": "node scripts/db-maintain.mjs --local",
     "relay:maintain:remote": "node scripts/db-maintain.mjs --remote",
-    "postinstall": "npm ci --prefix functions/_relay --no-audit --no-fund",
-    "prebuild": "npm ci --prefix functions/_relay --no-audit --no-fund && npm ci --prefix web --include=dev --no-audit --no-fund",
+    "prebuild": "npm ci --prefix web --include=dev --no-audit --no-fund",
     "relay:maintain:check": "node scripts/db-maintain.mjs --check",
     "sync:live": "node scripts/live-sync.mjs"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "@creadev.org/security": "0.5.1"
   },
   "devDependencies": {
     "coreforge": "1.11.0",

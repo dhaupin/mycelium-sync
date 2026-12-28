@@ -96,10 +96,11 @@ NAT.
 Functions route (`_routes.json` includes only `/sync/*` and `/api/*`; static
 assets never reach it) and calls `functions/_relay/route-limit.ts`. Counting
 uses `@creadev.org/security` (`createRateLimiter` + its D1 store,
-`rate-limit-d1`), declared in `functions/_relay/package.json` with its own
-lockfile (the root `postinstall` and `prebuild` scripts run
-`npm ci --prefix functions/_relay`, so `npm ci` and the Pages build install it).
-The vendored Gistory handlers are untouched.
+`rate-limit-d1`), declared in the root and `web/` `package.json` files. It is a
+normal dependency, not something installed under `functions/`: a Pages project
+rooted at `web` installs only `web/`, and a cached build can skip the root
+install, and either leaves the bundled import unresolvable. The vendored
+Gistory handlers are untouched.
 
 | Route | Method | Limit per client IP per minute |
 | --- | --- | --- |
