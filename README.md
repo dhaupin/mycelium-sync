@@ -46,6 +46,19 @@ curl -fsS http://localhost:8788/api/health
 `relay:migrate:local` applies the migrations to Wrangler's local D1 state.
 `relay:dev` serves the built site and `functions/` together.
 
+## Run your own relay
+
+The relay at <https://mycelium-sync.creadev.org> is our deployment, not a
+protocol default. You can run the same code in your own Cloudflare account,
+under your own domain, with your own D1 database. The short guide is
+[docs/self-host.md](docs/self-host.md); the full Cloudflare runbook is
+[DEPLOY.md](DEPLOY.md).
+
+Self-hosting removes Creadev from the path, not Cloudflare. The relay still
+stores ciphertext and metadata, and the passphrase stays on devices. If you
+deploy the site as well as the API, edit `site.config.js` so the identity,
+repository URL, and docs host point at your copy.
+
 ## Prove the relay
 
 `npm run sync:live` runs a two-device test against the relay with no
@@ -81,8 +94,8 @@ Gistory commit, the local additions, and the licenses. The site is coreforge
 ## Deploy
 
 Cloudflare Pages, root `/`, build `npm run build`, output `web/dist`, one D1
-binding named `GISTRY_DB`, custom domain `mycelium-sync.creadev.org`. The full
-runbook, including migrations and maintenance, is in `DEPLOY.md`.
+binding named `GISTRY_DB`, and optionally your own domain. The full runbook,
+including migrations and maintenance, is in `DEPLOY.md`.
 
 ## License
 
