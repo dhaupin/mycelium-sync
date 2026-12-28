@@ -80,13 +80,64 @@ push, pull, and decrypt snapshots on a throwaway `live-test-*` chain, and the
 roster and write-auth guards hold. The token, passphrase, and write secret are
 generated in memory and never printed.
 
-## 7. Edge rate limit
+## 7. Rate limits: edge and in-relay
 
-Create one rate-limit rule on the zone for `mycelium-sync.creadev.org`:
-match `starts_with(http.request.uri.path, "/sync/")` or
-`http.request.uri.path eq "/api/health"`, characteristics IP, 50 requests per
-10 seconds, block for 10 seconds. Raise to 100/10s for a large group behind one
+The relay uses two layers. The edge rule is the coarse outer fence; the
+in-relay limits are per route.
+
+**Edge (one zone rule).** The free Cloudflare plan allows one zone rate-limit
+rule. Make it broad across the relay's paths on `creadev.org`: match
+`starts_with(http.request.uri.path, "/sync/")` or
+`starts_with(http.request.uri.path, "/api/")`, characteristics IP, 50 requests
+per 10 seconds, block for 10 seconds. Raise it for a large group behind one
 NAT.
+
+**In-relay (D1, per client per route).** `functions/_middleware.ts` wraps every
+Functions route (`_routes.json` includes only `/sync/*` and `/api/*`; static
+assets never reach it) and calls `functions/_relay/route-limit.ts`. Counting
+uses `@creadev.org/security` (`createRateLimiter` + its D1 store,
+`rate-limit-d1`), declared in `functions/_relay/package.json` with its own
+lockfile (the root `postinstall` and `prebuild` scripts run
+`npm ci --prefix functions/_relay`, so `npm ci` and the Pages build install it).
+The vendored Gistory handlers are untouched.
+
+| Route | Method | Limit per client IP per minute |
+| --- | --- | --- |
+| `/api/health` | GET | 120 |
+| `/sync/handshake` | POST | 30 |
+| `/sync/push` | POST | 240 |
+| `/sync/pull` | GET | 600 |
+| `/sync/status` | GET | 600 |
+| other method or path under `/sync/*`, `/api/*` | any | 120 |
+
+- A refused request gets `429`, JSON `{ error, retryAfterMs }`, `Retry-After`,
+  `X-RateLimit-Limit`, `X-RateLimit-Remaining: 0`, the CORS headers, and
+  `Access-Control-Expose-Headers` so a browser can read `Retry-After`.
+- Keys are `route-<bucket>:` plus the first 32 hex characters of
+  `SHA-256(CF-Connecting-IP)`; the raw address is not written to these buckets.
+  A missing `CF-Connecting-IP` header (local dev, tests) charges no bucket.
+  `OPTIONS` preflight is never counted.
+- The limit degrades to allow when the D1 binding is missing or the store
+  throws, the same rule the vendored guards follow.
+- `migrations/0014_rate_limit_d1.sql` adds `rate_limits.reset_at` for the
+  package's D1 store (existing rows default to 0). Apply it with
+  `npm run relay:migrate:remote` before or with the deploy; if the column is
+  missing the store errors and the middleware allows, so a deploy before the
+  migration is safe but inactive.
+- Cleanup stays on `window_start`: the vendored guards sweep every 256
+  admissions and `scripts/db-maintain.mjs` sweeps daily. The package's
+  `pruneRateLimits()` is not called: it deletes by `reset_at < before`, which
+  would remove active vendored buckets (their `reset_at` is the default 0).
+- `npm run relay:limits:check` drives the built worker (with real SQLite behind
+  `schema.sql`) through every limit, the window reset, preflight, key privacy,
+  and the degrade paths. It runs as part of `npm run relay:check` and needs
+  Node 22.5+ for `node:sqlite`.
+
+Keep the vendored `/sync/*` limits in `functions/_shared/guards.ts` too: they
+are per chain and per device (handshake 20/min per device id + IP, push
+120/min per device, pull/status 240/min per device id + IP, one 1200/min per-IP
+flood bucket across sync routes, plus per-chain byte budgets). The new layer
+adds the per-route per-IP ceiling and covers `/api/health`.
 
 ## Migrations from GitHub Actions
 
@@ -155,8 +206,17 @@ The local project serves at `http://localhost:8788`; the D1 state lives under
 - Gistory relay: `v1.2.0`, commit `27125938`
 - coreforge: `1.10.4`
 - wrangler: `4.177.0`
-- TypeScript: `5.9.3`
+- TypeScript: `7.1.2`
+- @creadev.org/security: `0.5.1` (edge dependency in `functions/_relay/package.json`;
+  brings @creadev.org/db `0.4.0`, type-only in the bundled code)
 
 `functions/sync/{handshake,pull,push,status}.ts` and the three `_shared`
 modules are copied from that commit. `functions/api/health.ts` is a local
 fork: it reports `service: "mycelium-sync-relay"` and no secrets capability.
+
+Local additions, not from Gistory: `functions/_middleware.ts`,
+`functions/_relay/` (`route-limit.ts` and its edge `package.json`/lockfile),
+`migrations/0014_rate_limit_d1.sql`, `scripts/check-route-limits.mjs`, the
+`rate_limits.reset_at` column in `schema.sql`, and the root `postinstall` /
+`prebuild` steps that install the edge dependency. All additive; the vendored
+handlers are unchanged.
