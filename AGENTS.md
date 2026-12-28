@@ -21,7 +21,10 @@ the relay is vendored from Gistory at a pinned commit.
   typecheck and functions bundle.
 - `npm run relay:migrate:check` must pass when a migration or `schema.sql`
   changes.
-- Work on `staging`; promotion to `main` is a separate decision.
+- Open pull requests against `main`. `staging` is a fast-forward mirror of
+  `main` (`.github/workflows/staging-ff-sync.yml`), not an integration branch:
+  a commit merged into `staging` alone sits ahead of `main` and turns that lane
+  red until a merge-commit promotion PR from `staging` recovers it.
 - A negative result is useful: record what was tried and why it failed.
 
 ## Commands
