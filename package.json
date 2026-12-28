@@ -18,7 +18,8 @@
     "update:check": "coreforge update --check",
     "prepublishOnly": "npm test && npm run sync:check",
     "doctor": "coreforge doctor",
-    "relay:check": "npm run relay:typecheck && npm run relay:functions",
+    "relay:check": "npm run relay:typecheck && npm run relay:functions && npm run relay:limits:check",
+    "relay:limits:check": "node scripts/check-route-limits.mjs",
     "relay:typecheck": "tsc -p tsconfig.json",
     "relay:functions": "wrangler pages functions build --outdir .wrangler/functions",
     "relay:dev": "wrangler pages dev web/dist",
@@ -28,7 +29,8 @@
     "relay:migrate:check": "node scripts/db-migrate.mjs --check",
     "relay:maintain:local": "node scripts/db-maintain.mjs --local",
     "relay:maintain:remote": "node scripts/db-maintain.mjs --remote",
-    "prebuild": "npm ci --prefix web --include=dev --no-audit --no-fund",
+    "postinstall": "npm ci --prefix functions/_relay --no-audit --no-fund",
+    "prebuild": "npm ci --prefix functions/_relay --no-audit --no-fund && npm ci --prefix web --include=dev --no-audit --no-fund",
     "relay:maintain:check": "node scripts/db-maintain.mjs --check",
     "sync:live": "node scripts/live-sync.mjs"
   },
@@ -37,7 +39,7 @@
   },
   "devDependencies": {
     "coreforge": "1.11.0",
-    "packstruct": "1.4.0",
+    "packstruct": "1.2.0",
     "poststruct": "1.7.0",
     "typescript": "7.1.2",
     "wrangler": "4.177.0"
