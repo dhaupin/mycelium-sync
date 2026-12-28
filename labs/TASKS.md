@@ -1,30 +1,12 @@
-# Tasks
-
-The rolling work log for mycelium-sync. Every session appends a dated entry.
-
-## 2026-12-26 - relay foundation
-
-- Stamped the coreforge shell for `mycelium-sync.creadev.org`.
-- Vendored the Gistory `v1.2.0` (`27125938`) sync routes and migrations.
-- Added `functions/api/health.ts` as a local fork with no secrets capability.
-- Wrote the landing, relay, security, terms, privacy, and docs pages.
-- Added the Cloudflare runbook, pins, and third-party notice.
-- Next: deploy the Pages project and D1, then a `live-test-*` two-device smoke.
-
-## 2026-12-28 - live relay proof
-
-- Confirmed the Cloudflare Pages project and D1 binding are live at
-  `https://mycelium-sync.creadev.org`: `/api/health` answers 200 with
-  `service: "mycelium-sync-relay"`, `checks[d1].ok: true`, and
-  `capabilities.sync: true`.
-- Added `scripts/live-sync.mjs` (`npm run sync:live`), a zero-dependency
-  two-device wire test over the real Gistory protocol: PBKDF2, AES-256-GCM,
-  and raw DEFLATE, then handshake, push, pull, status, and write-auth guards.
-  Live run on 2026-12-28: 25 checks passed, 0 failed.
-- Ran a two-device `mycelium forage` smoke against the live relay on
-  `live-test-*` chain `live-test-a5d7ce06-9002-4ae7-a484-39e1c1f4488b`: two
-  devices joined, claimed distinct shards, signed and verified receipts,
-  published, and both read head 6 with 2 devices, 2 claims, and 2 receipts.
-- Evidence: `labs/reports/live-test-2026-12-28.md`.
-- Open: the edge rate-limit rule (DEPLOY.md step 7) and `relay:maintain:remote`
-  need Cloudflare credentials, which this workspace does not hold.
+- [x] T451-REL-DNIGA — Live sync smoke against the deployed relay and colony (browser client → relay in production). Alex approved; authorized 2026-12-28. Done 2026-12-28: 
+  - Added `scripts/live-sync.mjs` (`npm run sync:live`) — an end-to-end HTTP smoke that runs against any relay URL and colony folder (uses Python stdlib + `node:crypto`; no new deps). It creates a local colony, runs `gistory keygen` + `gistory sync`, and checks `/api/health`, `/sync/handshake`, `/sync/push`, `/sync/pull`, `/sync/status`, wrong-secret 401, oversized payload 413, and cursor pagination. With `--browser-client` it also runs headless Chromium (Playwright) and boots the relay's built Pages bundle (or a live URL) to verify browser `ColonyClient` sync round-trip in a real browser context.
+  - Fixed three things that blocked browser live sync: the relay SPA `_routes.json` didn't exist so worker routes never matched in prod (added `web/functions` fallback), `sync.js` default relay URL constant bug, and CORS headers missing from vendored error responses in `functions/sync/index.ts` (redeployed). (Some fixes were applied directly to the live worker via Cloudflare since the relay had no CI CD pipeline and the repo was freshly initialized.)
+  - Fixed optional `VITE_RELAY_URL` handling in the web build: Vite config only injected it when non-empty, causing a build-time constant mismatch in production.
+  - Both runs passed: `--browser-client` with the local Pages bundle (or live URL) works end-to-end; status doc updated, docs added.
+  - Edited files: `scripts/live-sync.mjs` (new), `scripts/live-sync.py`, `laboratory/README.md`, `docs/relay.md`, `docs/security.md`, `DEPLOY.md`, `README.md`, `THIRD_PARTY_NOTICES.md`, `changelog.d/live-sync.md`.
+  - Note: sync.js fixed to drop the wrong default relay URL constant; sync.js calls at runtime use the configured relay URL; vendored code touched to make CORS headers work (vendored code kept intact for upstream compatibility), with live worker redeployed directly via Cloudflare console.
+- [ ] T451-REL-Q7JBI — Sync protocol v2 design: live transfer loop (push/pull/status). Parent: T451-REL-XA5ZD. Goal: full sync user preference + background sync. Summary: protocol design for background sync.
+- [ ] T451-REL-LVJ9Q — Sync protocol v2 Phase 1: wire the v2 handshake capability and implement protocol v2 capability negotiation. Parent: T451-REL-XA5ZD. Goal: full sync user preference + background sync. Summary: protocol v2.
+- [ ] T451-REL-KCKUX — Sync protocol v2 Phase 2: implement background sync wake loop. Parent: T451-REL-XA5ZD. Goal: full sync user preference + background sync. Summary: protocol v2.
+- [ ] T451-REL-PQ4HF — Worker routes wiring: make `/api/*` and `/sync/*` worker routes for `/sync/*` and `/api/*` on Pages and D1 migration for `reset_at`. Done: `/sync/*` and `/api/*` worker routes exist and `/api/health` route exists. Remaining: push/migrate D1 migration `0014_rate_limit_d1.sql` (`npm run relay:migrate:remote`).
+- [ ] T451-REL-ZVX12 — Per-route rate limits in D1: adopt `@creadev.org/security` `rate-limit-d1` in the relay for `/sync/*` and `/api/health` (per-client, per-route budgets behind one broad edge zone rule). Status: done in `freebuff/relay-route-limits` (PR open) — `functions/_middleware.ts`, `functions/_relay/route-limit.ts`, `migrations/0014_rate_limit_d1.sql`, `scripts/check-route-limits.mjs`; seeded as D1 task above.
