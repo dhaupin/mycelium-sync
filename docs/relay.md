@@ -62,4 +62,4 @@ npm run sync:live
 ```
 
 The token, passphrase, and write secret are generated in memory and are never
-printed. Expect `42 checks passed, 0 failed`.
+printed. Expect `25 checks passed, 0 failed`.

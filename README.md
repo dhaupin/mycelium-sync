@@ -55,7 +55,7 @@ npm run sync:live                                  # deployed relay
 node scripts/live-sync.mjs http://localhost:8788   # local relay:dev
 ```
 
-Expect `42 checks passed, 0 failed` and exit 0. Maintenance removes
+Expect `25 checks passed, 0 failed` and exit 0. Maintenance removes
 `live-test-*` chains after its grace window.
 
 ## Layout
