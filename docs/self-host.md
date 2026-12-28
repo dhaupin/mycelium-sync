@@ -35,7 +35,8 @@ it as development, not a hardened public service.
 
 ## Prerequisites
 
-- Node.js 22.5 or newer, the version in `package.json`.
+- Node.js 22.13 or newer, the version in `package.json` (`node:sqlite`
+  is unflagged from 22.13).
 - A Cloudflare account with Pages and D1.
 - A domain if you do not want the `*.pages.dev` address. TLS is automatic.
 - The detailed [DEPLOY.md](https://github.com/dhaupin/mycelium-sync/blob/main/DEPLOY.md)

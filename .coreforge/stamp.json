@@ -1,5 +1,5 @@
 {
-  "coreforge": "1.11.0",
+  "coreforge": "1.11.3",
   "files": {
     ".gitattributes": "9f5ea640a988ce4333ee8f46e36eeb2f117fd2100c3c3c73ab8dbc66e1cf7412",
     ".github/dependabot.yml": "423af5848825db834fdcf314feec50dbcec8354213a5bf085cb503ad18a25bb1",
@@ -18,7 +18,7 @@
     "docs/_freestruct/inject-brand.html": "14b2ef584e8b5ff9e484b8242c47a4b47976442fd476a6d580ff0b0f65f96e05",
     "docs/_includes/apps-menu.html": "78d76d2f3e1cb052d8eaa2adf43a5430fadbd4ae3b1388f2111c3243de4a8bbb",
     "docs/_layouts/default.html": "2a62ddef0f8b635a5e6b61880ed9cb07c7b2fbc2b62e7c5ec9ec27ad47716492",
-    "docs/apps.md": "b2627ea902a0ab5c3aa7ec2c944d5ab58d27bd25f149340478fb3ea603dc87cd",
+    "docs/apps.md": "d7bb3984aeb6e5a16cff502dc288c46400e7b09d040e7e008361849fb516d1c1",
     "docs/assets/apps-menu.css": "67baa6fb004c9b41db326bad43987bd1efd79ba00767ed3a91ba398d091d4290",
     "docs/assets/content.css": "934cfc47dea7419528bb7ff390daa1f188a60a7017f446853ed0dbccabaee045",
     "docs/assets/docs-theme.css": "958a9ca8d30a3a6c7febf530136b58982d135fb9073bd660fbb7227039f8d96b",
@@ -33,9 +33,9 @@
     "docs/shell-cli.md": "9a8118031476da77d2e8b8fba3c584f1989e0d298a5bc0e42fb03248a2cd7a31",
     "docs/theme.md": "1de312793c3fea47ae46023b913481d077a43f587d8c3260106f4d7d42eeef6b",
     "labs/TASKS.md": "e8f968ddf255dfe97debd2572111d16cd894632e43d7d3da858d9771214cddaa",
-    "package.json": "8cf6bed3e32a87fa2fbf97c75a1dcb0cd5ca4b17ac578b9906ad93825322d256",
+    "package.json": "4775b7fa7cdedd0fdc3aa7e985b64999e9e806bc629b9b00516326bab85d8b15",
     "packs/.gitignore": "a7d8bdcefba82a95ebc021d87c629fdea21f13af953bf01e28b7cf8b0eeceb41",
-    "packs/README.md": "77fdc06282148c0adbc7dda0a73f0ea0db273ba246232ea59d1ac411774f6702",
+    "packs/README.md": "6433f655ee2795eccc5b974ae84c403f68844fc149a58b843978fd993ffc558d",
     "packs/public/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "site.config.js": "e38708ab7311fc122665f2e8424a69da49a0d7e1de849a15fc7ed56d8732bcb4",
     "web/.gitignore": "d7ebb32c29b352960c900921be36af35d5176802dd8fa1bdee18647c3802968e",

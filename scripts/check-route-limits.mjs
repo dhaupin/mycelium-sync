@@ -10,7 +10,7 @@
 // writes `reset_at`), the vendored guards' own statements on the same
 // `rate_limits` table, and the middleware's per-route decisions.
 //
-// Needs Node 22.5+ for `node:sqlite` (same floor as relay:migrate:check).
+// Needs Node 22.13+ for `node:sqlite` (same floor as relay:migrate:check).
 // Wired into `npm run relay:check` as `npm run relay:limits:check`.
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -79,7 +79,7 @@ async function main() {
   try {
     ;({ DatabaseSync } = await import('node:sqlite'))
   } catch {
-    console.error('  check-route-limits needs node:sqlite (Node 22.5+ or bun).')
+    console.error('  check-route-limits needs node:sqlite: use Node 22.13+, bun, or node --experimental-sqlite on 22.5-22.12.')
     process.exit(1)
   }
   if (!existsSync(WORKER)) {

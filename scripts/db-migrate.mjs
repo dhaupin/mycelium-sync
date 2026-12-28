@@ -92,8 +92,8 @@ function sqlRemote(sql, { file }) {
 
 /**
  * Open an in-memory SQLite database using whichever binding this runtime has.
- * Node 22+ ships `node:sqlite`; bun ships `bun:sqlite`. Supporting both keeps
- * the check runnable under either without adding a dependency.
+ * Node ships `node:sqlite` unflagged from 22.13; bun ships `bun:sqlite`.
+ * Supporting both keeps the check runnable under either without a dependency.
  */
 async function openSqlite() {
   try {
@@ -103,9 +103,18 @@ async function openSqlite() {
       db: new DatabaseSync(':memory:'),
       query: (db, sql) => db.prepare(sql).all(),
     }
-  } catch {
-    const { Database } = await import('bun:sqlite')
-    return { Database, db: new Database(':memory:'), query: (db, sql) => db.query(sql).all() }
+  } catch (nodeError) {
+    try {
+      const { Database } = await import('bun:sqlite')
+      return { Database, db: new Database(':memory:'), query: (db, sql) => db.query(sql).all() }
+    } catch {
+      throw new Error(
+        `no SQLite binding: node:sqlite is unavailable in Node ${process.version} ` +
+          `(${nodeError.code || nodeError.message}) and bun:sqlite is not resolvable. ` +
+          'node:sqlite is unflagged from Node 22.13; run this script on 22.13+ or bun. ' +
+          'On 22.5-22.12 only, `node --experimental-sqlite` works.',
+      )
+    }
   }
 }
 
@@ -124,8 +133,11 @@ function normalizeDdl(sql) {
  * `--check` used to apply the migrations and report success without ever
  * reading schema.sql, so a table added by a migration could be missing from
  * the fresh-install path indefinitely. This is the assertion the docs already
- * claimed: a database built from schema.sql must have the same tables and
- * indexes as one built from migrations/.
+ * claimed: a database built from schema.sql must have the same tables, indexes,
+ * and triggers as one built from migrations/. Triggers are in the comparison
+ * because the ledger's append-only guarantee lives only in triggers: a check
+ * that reads tables and indexes called a tree with no `payment_ledger_no_update`
+ * in parity with one that had it.
  */
 async function checkSchemaParity() {
   if (!existsSync(SCHEMA_FILE)) return
@@ -140,7 +152,7 @@ async function checkSchemaParity() {
     query(
       db,
       `SELECT type, name, sql FROM sqlite_master
-       WHERE type IN ('table', 'index')
+       WHERE type IN ('table', 'index', 'trigger')
          AND name NOT LIKE 'sqlite_%'
          AND name <> '_migrations'
        ORDER BY type, name`,

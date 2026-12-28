@@ -10,7 +10,8 @@ self-hosting path and the trust boundary, see
 
 ## Prerequisites
 
-- Node.js 22.5 or newer (`package.json` engines)
+- Node.js 22.13 or newer (`package.json` engines; `node:sqlite` is
+  unflagged from 22.13)
 - A Cloudflare account with Pages and D1
 - The repository, or your fork, connected to a Pages project
 
@@ -138,7 +139,7 @@ Gistory handlers are untouched.
 - `npm run relay:limits:check` drives the built worker (with real SQLite behind
   `schema.sql`) through every limit, the window reset, preflight, key privacy,
   and the degrade paths. It runs as part of `npm run relay:check` and needs
-  Node 22.5+ for `node:sqlite`.
+  Node 22.13+ for `node:sqlite` (unflagged from that release).
 
 Keep the vendored `/sync/*` limits in `functions/_shared/guards.ts` too: they
 are per chain and per device (handshake 20/min per device id + IP, push
@@ -211,7 +212,7 @@ The local project serves at `http://localhost:8788`; the D1 state lives under
 ## Pins
 
 - Gistory relay: `v1.2.0`, commit `27125938`
-- coreforge: `1.11.0`
+- coreforge: `1.11.3`
 - wrangler: `4.177.0`
 - TypeScript: `7.1.2`
 - @creadev.org/security: `0.5.1` (a root dependency, also declared in
@@ -219,8 +220,17 @@ The local project serves at `http://localhost:8788`; the D1 state lives under
   `0.4.0`, type-only in the bundled code)
 
 `functions/sync/{handshake,pull,push,status}.ts` and the three `_shared`
-modules are copied from that commit. `functions/api/health.ts` is a local
-fork: it reports `service: "mycelium-sync-relay"` and no secrets capability.
+modules are copied from that commit. Two `_shared` modules carry one local edit:
+`sync.ts` adds `databaseFromEnv()`/`D1BindingEnv` and `guards.ts` calls it, so
+the relay reads the `MYCELIUM_SYNC` binding as well as upstream's `GISTRY_DB`.
+Keep that alias on a re-vendor. `functions/api/health.ts` is a local fork: it
+reports `service: "mycelium-sync-relay"` and no secrets capability.
+
+`migrations/0015_payment_ledger_append_only.sql` is Gistory's `0014` under a
+local number, because `0014` here is the per-route rate limits and production
+already applied that number. The DDL is verbatim, and `npm run
+relay:migrate:check` compares triggers as well as tables and indexes so the
+append-only pair cannot go missing again.
 
 Local additions, not from Gistory: `functions/_middleware.ts`,
 `functions/_relay/route-limit.ts`, `migrations/0014_rate_limit_d1.sql`,

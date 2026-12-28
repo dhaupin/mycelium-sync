@@ -89,7 +89,7 @@ wrangler.toml       local D1 binding only; production lives in Pages
 
 The relay is vendored, not rewritten. `THIRD_PARTY_NOTICES.md` records the
 Gistory commit, the local additions, and the licenses. The site is coreforge
-1.11.0.
+1.11.3.
 
 ## Deploy
 
