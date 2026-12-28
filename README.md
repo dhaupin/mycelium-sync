@@ -46,6 +46,22 @@ curl -fsS http://localhost:8788/api/health
 `relay:migrate:local` applies the migrations to Wrangler's local D1 state.
 `relay:dev` serves the built site and `functions/` together.
 
+## Prove the relay
+
+`npm run sync:live` runs a two-device test against the relay with no
+dependencies. It creates a throwaway `live-test-*` chain, then two devices
+handshake, push encrypted snapshots, pull and decrypt each other, and check the
+roster and write-auth guards. Secrets are generated in memory and never
+printed.
+
+```bash
+npm run sync:live                                  # deployed relay
+node scripts/live-sync.mjs http://localhost:8788   # local relay:dev
+```
+
+Expect `25 checks passed, 0 failed` and exit 0. Maintenance removes
+`live-test-*` chains after its grace window.
+
 ## Layout
 
 ```text

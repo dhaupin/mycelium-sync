@@ -57,3 +57,16 @@ primary colony's credentials, and see
 The relay sends `Access-Control-Allow-Origin: *`; the browser client can call
 it from another origin. The write secret travels in the handshake and push
 body and in the `X-Gistry-Write-Secret` header for the roster.
+
+## Live check
+
+The repository ships a two-device wire test with no dependencies. It runs
+against the deployed relay by default and creates a throwaway `live-test-*`
+chain:
+
+```bash
+npm run sync:live
+```
+
+The token, passphrase, and write secret are generated in memory and are never
+printed. Expect `25 checks passed, 0 failed`.
