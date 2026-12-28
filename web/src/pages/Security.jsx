@@ -53,6 +53,14 @@ export default function Security() {
             haul. Claims are leases; a live claim is skipped and an expired one
             can be taken.
           </p>
+          <h2>Per-route rate limits</h2>
+          <p>
+            Every route has a per-client budget in D1 (for example 30 handshakes,
+            240 pushes, and 120 health checks per IP per minute). A refusal
+            returns 429 with Retry-After. The route buckets key on a truncated
+            SHA-256 of the connecting IP; the vendored sync guards also keep
+            per-chain and per-device buckets.
+          </p>
           <h2>Retention</h2>
           <p>
             The relay never deletes a real chain. Maintenance prunes old

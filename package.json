@@ -18,7 +18,8 @@
     "update:check": "coreforge update --check",
     "prepublishOnly": "npm test && npm run sync:check",
     "doctor": "coreforge doctor",
-    "relay:check": "npm run relay:typecheck && npm run relay:functions",
+    "relay:check": "npm run relay:typecheck && npm run relay:functions && npm run relay:limits:check",
+    "relay:limits:check": "node scripts/check-route-limits.mjs",
     "relay:typecheck": "tsc -p tsconfig.json",
     "relay:functions": "wrangler pages functions build --outdir .wrangler/functions",
     "relay:dev": "wrangler pages dev web/dist",
@@ -33,7 +34,10 @@
     "sync:live": "node scripts/live-sync.mjs"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "@creadev.org/security": "0.5.1"
   },
   "devDependencies": {
     "coreforge": "1.11.0",

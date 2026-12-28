@@ -42,6 +42,16 @@ that separation; it is a client-side least-privilege rule. The relay stores
 the same opaque snapshots for a compute chain that it stores for any other
 chain, and it neither verifies a receipt nor schedules work.
 
+## Rate limits
+
+Every Functions route has a per-client budget in D1, keyed by route and a
+32-hex prefix of `SHA-256(CF-Connecting-IP)`: `/api/health` 120/min,
+`/sync/handshake` 30/min, `/sync/push` 240/min, `/sync/pull` and
+`/sync/status` 600/min each, per IP. A refused request gets `429` with
+`Retry-After`. The vendored guards add per-chain and per-device budgets and a
+shared per-IP flood bucket; those buckets keep the address itself. See
+`DEPLOY.md` for the full table.
+
 ## Retention
 
 The relay does not delete a real chain. Maintenance prunes old snapshots per

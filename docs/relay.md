@@ -54,6 +54,10 @@ primary colony's credentials, and see
 | GET | `/sync/status?chain=&deviceId=` | head, version, roster |
 | GET | `/api/health` | liveness and enabled capabilities |
 
+Each route has a per-client budget in D1 (per IP, per minute: health 120,
+handshake 30, push 240, pull 600, status 600). Over budget returns `429` with
+`Retry-After` and rate-limit headers.
+
 The relay sends `Access-Control-Allow-Origin: *`; the browser client can call
 it from another origin. The write secret travels in the handshake and push
 body and in the `X-Gistry-Write-Secret` header for the roster.
