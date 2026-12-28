@@ -20,7 +20,7 @@ The rolling work log for mycelium-sync. Every session appends a dated entry.
 - Added `scripts/live-sync.mjs` (`npm run sync:live`), a zero-dependency
   two-device wire test over the real Gistory protocol: PBKDF2, AES-256-GCM,
   and raw DEFLATE, then handshake, push, pull, status, and write-auth guards.
-  Live run on 2026-12-28: 42 checks passed, 0 failed.
+  Live run on 2026-12-28: 25 checks passed, 0 failed.
 - Ran a two-device `mycelium forage` smoke against the live relay on
   `live-test-*` chain `live-test-a5d7ce06-9002-4ae7-a484-39e1c1f4488b`: two
   devices joined, claimed distinct shards, signed and verified receipts,

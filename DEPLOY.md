@@ -75,7 +75,7 @@ Then run the two-device wire test against the live relay:
 npm run sync:live
 ```
 
-It exits 0 on `42 checks passed, 0 failed`: two simulated devices handshake,
+It exits 0 on `25 checks passed, 0 failed`: two simulated devices handshake,
 push, pull, and decrypt snapshots on a throwaway `live-test-*` chain, and the
 roster and write-auth guards hold. The token, passphrase, and write secret are
 generated in memory and never printed.
