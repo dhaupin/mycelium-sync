@@ -4,6 +4,9 @@
   "version": "0.2.0",
   "type": "module",
   "description": "mycelium-sync - a self-hosted Gistory relay for Mycelium colonies, built on coreforge",
+  "files": [
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "test": "npm run check",
     "check": "coreforge check && npm run relay:check",
@@ -37,7 +40,7 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@creadev.org/security": "0.5.1"
+    "@creadev.org/security": "0.6.0"
   },
   "devDependencies": {
     "coreforge": "1.11.3",
@@ -45,5 +48,8 @@
     "poststruct": "1.7.0",
     "typescript": "7.1.2",
     "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }

@@ -211,13 +211,25 @@ The local project serves at `http://localhost:8788`; the D1 state lives under
 
 ## Pins
 
-- Gistory relay: `v1.2.0`, commit `27125938`
+- Gistory relay: `v1.2.0`, commit `27125938` (re-checked against `v1.3.0` on
+  2026-12-30; that release touches nothing under `functions/`, `migrations/`,
+  `schema.sql`, or `scripts/db-*`, so the pin stays - see `THIRD_PARTY_NOTICES.md`)
 - coreforge: `1.11.3`
 - wrangler: `4.177.0`
 - TypeScript: `7.1.2`
-- @creadev.org/security: `0.5.1` (a root dependency, also declared in
+- @creadev.org/security: `0.6.0` (a root dependency, also declared in
   `web/package.json` for the cached Pages install; brings @creadev.org/db
   `0.4.0`, type-only in the bundled code)
+- `package.json` `files` carries `CHANGELOG.md` and nothing else. The tree is
+  `private` and publishes nothing, so the field is inert; it exists because
+  coreforge's changelog gate reads `Array.isArray(pkg.files) ? pkg.files : []`
+  and so cannot tell "no `files` field, ship the tree" from "declared empty
+  list". Once a release is dated, a private manifest with no `files` field fails
+  `coreforge doctor`. Drop the field when the gate learns about `private`.
+- ws: `8.23.4` via a root `overrides` entry. `wrangler` `4.177.0` still pulls
+  `ws` `8.23.1` through `miniflare` and both open advisories are fixed in
+  `8.23.2`; drop the override when `wrangler` ships a newer `ws`. `npm audit`
+  must stay at 0
 
 `functions/sync/{handshake,pull,push,status}.ts` and the three `_shared`
 modules are copied from that commit. Two `_shared` modules carry one local edit:
@@ -225,6 +237,13 @@ modules are copied from that commit. Two `_shared` modules carry one local edit:
 the relay reads the `MYCELIUM_SYNC` binding as well as upstream's `GISTRY_DB`.
 Keep that alias on a re-vendor. `functions/api/health.ts` is a local fork: it
 reports `service: "mycelium-sync-relay"` and no secrets capability.
+
+`scripts/db-migrate.mjs` is the third vendored file with a local edit, and it is
+a correctness fix: `checkSchemaParity()` now compares triggers as well as tables
+and indexes, because the ledger's append-only guarantee exists only as the
+`payment_ledger_no_update` / `payment_ledger_no_delete` triggers. Upstream is
+identical at `v1.2.0` and `v1.3.0`, so the edit has to be re-applied on any
+re-vendor until it is sent upstream.
 
 `migrations/0015_payment_ledger_append_only.sql` is Gistory's `0014` under a
 local number, because `0014` here is the per-route rate limits and production

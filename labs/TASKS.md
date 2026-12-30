@@ -59,3 +59,41 @@ The rolling work log for mycelium-sync. Every session appends a dated entry.
   `coreforge build`, `coreforge doctor` (0 fails).
 - Next: 0015 applies to production D1 through `migrate.yml` when this lands on
   `main`.
+
+## 2026-12-30 - cross-repo pass: pins, advisories, vendored record
+
+- Compared the vendored Gistory pin `v1.2.0` (`27125938`) against `v1.3.0`
+  (`524ebdb8`): 44 files changed, **none** under `functions/`, `migrations/`,
+  `schema.sql`, or `scripts/db-*`. Byte-compared every vendored file against
+  `v1.3.0`; the four `functions/sync/*` handlers, `_shared/push-fanout.ts`, all
+  fifteen migrations, `schema.sql` (minus `reset_at`), and
+  `scripts/db-maintain.mjs` are identical. The pin stays at `v1.2.0`, and a
+  re-vendor would be a no-op on the relay surface.
+- Found `scripts/db-migrate.mjs` carrying an undocumented local edit: the
+  trigger-parity check and the `openSqlite` error. The repository rule says a
+  vendored edit is recorded in both notice files, so it is now the third
+  divergence in `THIRD_PARTY_NOTICES.md` and `DEPLOY.md`, with the reason the
+  trigger rows matter (the append-only pair lives nowhere else).
+- Moved `@creadev.org/security` `0.5.1` -> `0.6.0` in the root and `web/` pins.
+  Only `rate-limit` and `rate-limit-d1` are imported and both are byte-identical
+  across the versions, so this is advisories only: `0.5.2` fixed a backslash
+  authority bypass in `sanitizeUrl` and a named-entity scheme in
+  `sanitizeHtml`; `0.6.0` stopped `buildCorsHeaders` sending an unrequested
+  wildcard.
+- `npm audit` reported 3 high: `ws` `8.23.1` through `wrangler` -> `miniflare`,
+  fixed in `8.23.2`. `wrangler` is already at the latest `4.177.0`, so a root
+  `overrides` entry pins `ws` `8.23.4`. `npm audit` is now 0.
+- Verified: `npm run check` (39 gates, route limits still pass), `coreforge
+  doctor` 0 fails, live `/api/health` 200 with `capabilities.sync: true`.
+- `0.2.0` was cut upstream (2026-12-29) while this pass ran, which turned the
+  coreforge changelog gate red on `main`: `package.json: "files" does not carry
+  CHANGELOG.md`. The gate's comment says a manifest with no `files` field ships
+  the whole tree, so the notes go with it, but the caller passes
+  `Array.isArray(pkg.files) ? pkg.files : []`, so "no field" arrives as an empty
+  list and fires the finding. This tree is `private` and publishes nothing, so
+  the honest state ("ships nothing") has no representation. `files:
+  ["CHANGELOG.md"]` is the smallest declaration that satisfies it, and
+  `DEPLOY.md` says why it is there and when to drop it. `coreforge doctor` is
+  49/0 again. The same experiment here cut `0.2.0` by hand first and hit the
+  three docs frontmatter `version:` pages, the same census trap mycelium hits;
+  reverted, then rebased onto the upstream cut.
