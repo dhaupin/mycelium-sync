@@ -97,3 +97,12 @@ The rolling work log for mycelium-sync. Every session appends a dated entry.
   49/0 again. The same experiment here cut `0.2.0` by hand first and hit the
   three docs frontmatter `version:` pages, the same census trap mycelium hits;
   reverted, then rebased onto the upstream cut.
+- Ran the pair end to end locally (`labs/reports/local-e2e-2026-12-30.md`):
+  `wrangler pages dev` on 8788 over 17 local migrations, then
+  `scripts/live-sync.mjs` (25/25) and the real CLI - `mycelium 0.5.2` on
+  `gistory-sync 1.3.0` - joining, claiming distinct shards, running signed
+  receipts, publishing, and reading head 6 with 2 devices, 2 claims, and 2
+  receipts from both sides. Same numbers as the 2026-12-28 production run, so
+  the 1.3.0 client still speaks the vendored `v1.2.0` handlers and the
+  rate-limit middleware does not disturb a colony. Production D1 was not
+  touched.
