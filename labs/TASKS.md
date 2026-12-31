@@ -106,3 +106,32 @@ The rolling work log for mycelium-sync. Every session appends a dated entry.
   the 1.3.0 client still speaks the vendored `v1.2.0` handlers and the
   rate-limit middleware does not disturb a colony. Production D1 was not
   touched.
+
+## 2026-12-31 - 429 burst, client backoff, and the colony store
+
+- Spent the budgets on purpose against `wrangler pages dev` on local D1
+  (`labs/reports/burst-2026-12-31.md`). The brief said "100 per 10 s"; the code
+  is minute windows, and the tightest budget is the vendored handshake at 20 per
+  device per minute. 26 handshakes gave 20 × 200 then 6 × 429 with
+  `Retry-After: 60`; 130 pushes gave 120 applied and 10 × 429; one more push
+  with retries on slept 58 s and appended seq 121. The local D1 file then held
+  121 rows with 121 distinct seqs from 1 to 121: a refused push is not applied
+  and a retried push lands once.
+- The burst found a client defect, not a relay one: mycelium's retry ceiling was
+  5 s against a 60 s window, so a throttled client spent its budget inside the
+  window that throttled it. Fixed on the client (mycelium PR #336) with the
+  ceiling at one window; the same call now waits 60 s and recovers.
+- Built the client-side colony store from issue #22 on the same branch: a local
+  journal plus checkpoint per colony that survives a restart and is readable by
+  a second process, wired into `forage join/status/claim/publish/devices` and
+  read by `forage store`. The relay needs no change for it; the store records
+  what the relay already returns.
+- Logged, not fixed: the relay exposes no server time (`serverSeq` but no
+  `now`), so a device whose clock is ahead writes claim `expires` values that
+  outlive the lease it asked for and peers honor them. Candidates are a `now`
+  field in the handshake payload (vendored, so it needs a divergence note) or a
+  client-side read of the HTTP `Date` header, which `gistory-sync` does not
+  expose today.
+- The per-route buckets key on `CF-Connecting-IP`, which local dev does not set,
+  so this run exercised the vendored per-device and per-chain buckets only. The
+  per-IP buckets stay covered by `scripts/check-route-limits.mjs` and production.
